@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ödev & Sınav - Online Sınav Sistemi</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Giriş ekranı -->
+    <div id="screen-login" class="screen active">
+      <div class="login-card">
+        <h1>Ödev & Sınav</h1>
+        <p class="subtitle">PostgreSQL tabanlı online sınav ve ödev sistemi</p>
+        <form id="form-login">
+          <input type="email" id="login-email" placeholder="E-posta" required autocomplete="email">
+          <input type="password" id="login-password" placeholder="Şifre" required autocomplete="current-password">
+          <button type="submit">Giriş Yap</button>
+        </form>
+        <p id="login-error" class="error-msg"></p>
+        <p class="demo-hint"></p>
+      </div>
+    </div>
+
+    <!-- Öğretmen paneli -->
+    <div id="screen-teacher" class="screen">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand">Ödev & Sınav</div>
+        </div>
+        <nav class="sidebar-nav">
+          <a href="#" class="nav-item active" data-nav="dashboard">
+            <span>Ana Sayfa</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="courses">
+            <span>Dersler</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="exams">
+            <span>Sınavlar</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="assignments">
+            <span>Ödevler</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="grades">
+            <span>Notlar</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="announcements">
+            <span>Duyurular</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="messages">
+            <span>Mesajlar</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="profile">
+            <span>Profil</span>
+          </a>
+          <a href="#" class="nav-item" id="teacher-logout-nav">
+            <span>Çıkış</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <!-- Header -->
+        <header class="header">
+          <div class="header-left">
+            <h1 class="header-title" id="teacher-page-title">Ana Sayfa</h1>
+          </div>
+          <div class="header-right">
+            <div class="user-info" id="teacher-user-info">
+              <span id="teacher-user"></span>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn-icon" id="teacher-notifications" title="Bildirimler">
+                🔔 <span id="teacher-notification-count" class="badge" style="display:none">0</span>
+              </button>
+              <button type="button" class="btn-icon" id="teacher-messages" title="Mesajlar">
+                💬 <span id="teacher-message-count" class="badge" style="display:none">0</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Content -->
+        <div class="content">
+          <!-- Dashboard Tab -->
+          <div id="tab-dashboard" class="tab-panel active">
+            <div class="dashboard-grid">
+              <div class="dashboard-card">
+                <div class="card-header">
+                  <span class="card-title">Toplam Ders</span>
+                </div>
+                <div class="card-value" id="dashboard-courses-count">0</div>
+                <div class="card-description">Aktif dersler</div>
+              </div>
+              <div class="dashboard-card">
+                <div class="card-header">
+                  <span class="card-title">Aktif Sınavlar</span>
+                </div>
+                <div class="card-value" id="dashboard-exams-count">0</div>
+                <div class="card-description">Mevcut sınavlar</div>
+              </div>
+              <div class="dashboard-card">
+                <div class="card-header">
+                  <span class="card-title">Ödevler</span>
+                </div>
+                <div class="card-value" id="dashboard-assignments-count">0</div>
+                <div class="card-description">Toplam ödev</div>
+              </div>
+              <div class="dashboard-card">
+                <div class="card-header">
+                  <span class="card-title">Öğrenciler</span>
+                </div>
+                <div class="card-value" id="dashboard-students-count">0</div>
+                <div class="card-description">Kayıtlı öğrenciler</div>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-header">
+                <h2 class="section-title">Recent Announcements</h2>
+              </div>
+              <div id="dashboard-announcements" class="card-list"></div>
+            </div>
+          </div>
+
+          <!-- Courses Tab -->
+        <div id="tab-courses" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Dersler</h2>
+              <button type="button" class="btn btn-primary" id="btn-new-course">+ Yeni Ders</button>
+            </div>
+            <p class="muted mb-2">Yeni eklediğiniz dersler ve sınavlar tüm öğrenciler için otomatik görünür.</p>
+            <div id="course-list" class="card-list"></div>
+            <div id="course-detail" class="detail-panel" style="display:none">
+              <div class="section-header">
+                <button type="button" class="btn btn-secondary btn-small" id="back-from-course">← Derslere Dön</button>
+                <h2 class="section-title" id="course-detail-title"></h2>
+                <div style="display:flex; gap:0.5rem;">
+                  <button type="button" class="btn btn-secondary btn-small" id="btn-enroll-student">Öğrenci Ekle</button>
+                  <button type="button" class="btn btn-primary btn-small" id="btn-new-exam">+ Yeni Sınav</button>
+                  <button type="button" class="btn btn-danger btn-small" id="btn-delete-course">Sil</button>
+                </div>
+              </div>
+              <div class="section">
+                <div class="section-header">
+                  <h3 class="section-title">Duyurular</h3>
+                  <button type="button" class="btn btn-primary btn-small" id="btn-new-announcement">+ Yeni Duyuru</button>
+                </div>
+                <div id="announcement-list" class="card-list"></div>
+              </div>
+              <div class="section">
+                <h3 class="section-title">Sınavlar</h3>
+                <div id="exam-list" class="card-list"></div>
+              </div>
+              <div class="section">
+                <div class="section-header">
+                  <h3 class="section-title">Ödevler</h3>
+                  <button type="button" class="btn btn-primary btn-small" id="btn-new-assignment">+ Yeni Ödev</button>
+                </div>
+                <div id="assignment-list" class="card-list"></div>
+              </div>
+            </div>
+            <div id="exam-detail" class="detail-panel" style="display:none">
+              <div class="section-header">
+                <button type="button" class="btn btn-secondary btn-small" id="back-from-exam">← Sınavlara Dön</button>
+                <h2 class="section-title" id="exam-detail-title"></h2>
+                <div style="display:flex; gap:0.5rem;">
+                  <button type="button" class="btn btn-secondary btn-small" id="btn-exam-results">Results</button>
+                  <button type="button" class="btn btn-secondary btn-small" id="btn-exam-stats">Statistics</button>
+                  <button type="button" class="btn btn-primary btn-small" id="btn-new-question">+ Soru Ekle</button>
+                  <button type="button" class="btn btn-danger btn-small" id="btn-delete-exam">Sil</button>
+                </div>
+              </div>
+              <div id="question-list" class="card-list"></div>
+            </div>
+          </div>
+
+          <!-- Exams Tab -->
+          <div id="tab-exams" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Sınavlar</h2>
+            </div>
+            <p class="muted mb-2">Tüm derslerinizdeki sınavları buradan görüntüleyebilirsiniz.</p>
+            <div id="all-exams-list" class="card-list"></div>
+          </div>
+
+          <!-- Assignments Tab -->
+          <div id="tab-assignments" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Ödevler</h2>
+            </div>
+            <p class="muted mb-2">Tüm derslerinizdeki ödevleri buradan görüntüleyebilirsiniz.</p>
+            <div id="all-assignments-list" class="card-list"></div>
+          </div>
+
+          <!-- Grades Tab -->
+          <div id="tab-grades" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Notlar</h2>
+            </div>
+            <p class="muted">Sonuçları görmek için bir ders seçin, sınav sonuçlarına oradan ulaşın.</p>
+          </div>
+
+          <!-- Announcements Tab -->
+          <div id="tab-announcements" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Duyurular</h2>
+            </div>
+            <p class="muted mb-2">Tüm derslerinizdeki duyuruları buradan görüntüleyebilirsiniz.</p>
+            <div id="all-announcements-list" class="card-list"></div>
+          </div>
+
+          <!-- Messages Tab -->
+          <div id="tab-messages" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Mesajlar</h2>
+              <button type="button" class="btn btn-primary" id="btn-new-message-teacher">+ Yeni Mesaj</button>
+            </div>
+            <div class="message-tabs">
+              <button type="button" class="tab-btn active" data-msg-tab="inbox">Gelen Kutusu</button>
+              <button type="button" class="tab-btn" data-msg-tab="sent">Gönderilenler</button>
+            </div>
+            <div id="teacher-message-list" class="card-list"></div>
+          </div>
+
+          <!-- Profile Tab -->
+          <div id="tab-profile" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Profil</h2>
+            </div>
+            <div class="card">
+              <div id="profile-info">
+                <p class="muted">Profil bilgileri yükleniyor...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Öğrenci paneli -->
+    <div id="screen-student" class="screen">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand">Ödev & Sınav</div>
+        </div>
+        <nav class="sidebar-nav">
+          <a href="#" class="nav-item active" data-nav="dashboard">
+            <span>Ana Sayfa</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="courses">
+            <span>Dersler</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="exams">
+            <span>Sınavlar</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="assignments">
+            <span>Ödevler</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="grades">
+            <span>Notlar</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="announcements">
+            <span>Duyurular</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="messages">
+            <span>Mesajlar</span>
+          </a>
+          <a href="#" class="nav-item" data-nav="profile">
+            <span>Profil</span>
+          </a>
+          <a href="#" class="nav-item" id="student-logout-nav">
+            <span>Çıkış</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <!-- Header -->
+        <header class="header">
+          <div class="header-left">
+            <h1 class="header-title" id="student-page-title">Ana Sayfa</h1>
+          </div>
+          <div class="header-right">
+            <div class="user-info" id="student-user-info">
+              <span id="student-user"></span>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn-icon" id="student-notifications" title="Bildirimler">
+                🔔 <span id="student-notification-count" class="badge" style="display:none">0</span>
+              </button>
+              <button type="button" class="btn-icon" id="student-messages" title="Mesajlar">
+                💬 <span id="student-message-count" class="badge" style="display:none">0</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Content -->
+        <div class="content">
+          <!-- Dashboard Tab -->
+          <div id="student-tab-dashboard" class="tab-panel active">
+            <div class="dashboard-grid">
+              <div class="dashboard-card">
+                <div class="card-header">
+                  <span class="card-title">Aktif Sınavlar</span>
+                </div>
+                <div class="card-value" id="student-dashboard-exams-count">0</div>
+                <div class="card-description">Şu anda mevcut sınavlar</div>
+              </div>
+              <div class="dashboard-card">
+                <div class="card-header">
+                  <span class="card-title">Yaklaşan Ödevler</span>
+                </div>
+                <div class="card-value" id="student-dashboard-assignments-count">0</div>
+                <div class="card-description">Bekleyen ödevler</div>
+              </div>
+              <div class="dashboard-card">
+                <div class="card-header">
+                  <span class="card-title">Son Duyurular</span>
+                </div>
+                <div class="card-value" id="student-dashboard-announcements-count">0</div>
+                <div class="card-description">Yeni duyurular</div>
+              </div>
+              <div class="dashboard-card">
+                <div class="card-header">
+                  <span class="card-title">Ortalama Not</span>
+                </div>
+                <div class="card-value" id="student-dashboard-grade">-</div>
+                <div class="card-description">Genel performans</div>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-header">
+                <h2 class="section-title">Aktif Sınavlar</h2>
+              </div>
+              <div id="active-exam-list" class="card-list"></div>
+            </div>
+
+            <div class="section">
+              <div class="section-header">
+                <h2 class="section-title">Yaklaşan Ödevler</h2>
+              </div>
+              <div id="student-assignment-list" class="card-list"></div>
+            </div>
+
+            <div class="section">
+              <div class="section-header">
+                <h2 class="section-title">Recent Announcements</h2>
+              </div>
+              <div id="student-announcement-list" class="card-list"></div>
+            </div>
+          </div>
+
+          <!-- Other tabs for student -->
+          <div id="student-tab-courses" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Derslerim</h2>
+            </div>
+            <div id="student-course-list" class="card-list"></div>
+          </div>
+
+          <div id="student-tab-exams" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Mevcut Sınavlar</h2>
+            </div>
+            <div id="student-exams-list" class="card-list"></div>
+          </div>
+
+          <div id="student-tab-assignments" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Ödevlerim</h2>
+            </div>
+            <div id="student-assignments-list" class="card-list"></div>
+          </div>
+
+          <div id="student-tab-grades" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Notlarım</h2>
+            </div>
+            <p class="muted">Your exam results and grades will appear here.</p>
+          </div>
+
+          <div id="student-tab-announcements" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Duyurular</h2>
+            </div>
+            <div id="student-announcements-list" class="card-list"></div>
+          </div>
+
+          <div id="student-tab-messages" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Mesajlar</h2>
+              <button type="button" class="btn btn-primary" id="btn-new-message-student">+ Yeni Mesaj</button>
+            </div>
+            <div class="message-tabs">
+              <button type="button" class="tab-btn active" data-msg-tab="inbox">Gelen Kutusu</button>
+              <button type="button" class="tab-btn" data-msg-tab="sent">Gönderilenler</button>
+            </div>
+            <div id="student-message-list" class="card-list"></div>
+          </div>
+
+          <div id="student-tab-profile" class="tab-panel" style="display:none">
+            <div class="section-header">
+              <h2 class="section-title">Profil</h2>
+            </div>
+            <div class="card-item">
+              <div id="student-profile-info"></div>
+            </div>
+          </div>
+          <div id="exam-taking" style="display:none">
+            <div class="exam-header">
+              <h2 id="exam-taking-title"></h2>
+              <div class="timer" id="exam-timer">--:--</div>
+            </div>
+            <div id="exam-questions"></div>
+            <div style="margin-top: 1.5rem; text-align: center;">
+              <button type="button" class="btn btn-primary" id="btn-submit-exam">Sınavı Bitir</button>
+            </div>
+          </div>
+          <div id="exam-result" style="display:none">
+            <div class="result-card">
+              <h2 style="text-align: center; margin-bottom: 1rem;">Sınav Sonucu</h2>
+              <div class="score-display">
+                <span id="result-score">0</span> / <span id="result-total">0</span>
+                <span class="percent" id="result-percent">%0</span>
+              </div>
+              <p id="result-time" class="muted text-center"></p>
+              <div id="result-details"></div>
+              <div style="text-align: center; margin-top: 2rem;">
+                <button type="button" class="btn btn-primary" id="btn-back-to-exams">Sınavlara Dön</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modaller -->
+  <div id="modal-overlay" class="modal-overlay" style="display:none">
+    <div id="modal-course" class="modal" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Yeni Ders</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <form id="form-course">
+        <div class="form-group">
+          <label class="form-label">Ders Adı</label>
+          <input type="text" id="course-name" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Açıklama</label>
+          <textarea id="course-desc" class="form-textarea" rows="3"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+    <div id="modal-exam" class="modal" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Yeni Sınav</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <form id="form-exam">
+        <div class="form-group">
+          <label class="form-label">Sınav Başlığı</label>
+          <input type="text" id="exam-title" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Açıklama</label>
+          <textarea id="exam-desc" class="form-textarea" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Süre (dakika)</label>
+          <input type="number" id="exam-duration" class="form-input" value="60" min="1">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+    <div id="modal-question" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">New Question</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <form id="form-question">
+        <div class="form-group">
+          <label class="form-label">Soru Metni</label>
+          <textarea id="question-text" class="form-textarea" rows="3" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Puan</label>
+          <input type="number" id="question-points" class="form-input" value="1" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Seçenekler (doğru olanı işaretleyin)</label>
+          <div id="question-options">
+            <div class="option-row">
+              <input type="radio" name="correct_option" value="0">
+              <input type="text" class="form-input option-text" placeholder="Seçenek 1">
+            </div>
+            <div class="option-row">
+              <input type="radio" name="correct_option" value="1">
+              <input type="text" class="form-input option-text" placeholder="Seçenek 2">
+            </div>
+            <div class="option-row">
+              <input type="radio" name="correct_option" value="2">
+              <input type="text" class="form-input option-text" placeholder="Seçenek 3">
+            </div>
+            <div class="option-row">
+              <input type="radio" name="correct_option" value="3">
+              <input type="text" class="form-input option-text" placeholder="Seçenek 4">
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add</button>
+        </div>
+      </form>
+    </div>
+    <div id="modal-results" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Exam Results</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <div id="results-table-wrap"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+    <div id="modal-stats" class="modal" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Statistics</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <div id="stats-content"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+    <div id="modal-assignment" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">New Assignment</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <form id="form-assignment">
+        <div class="form-group">
+          <label class="form-label">Ödev Başlığı</label>
+          <input type="text" id="assignment-title" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Açıklama</label>
+          <textarea id="assignment-desc" class="form-textarea" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teslim Tarihi (isteğe bağlı)</label>
+          <input type="datetime-local" id="assignment-deadline" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ek Dosya (isteğe bağlı, PDF, Word, resim, ZIP)</label>
+          <input type="file" id="assignment-file" class="form-input" accept=".pdf,.doc,.docx,.txt,.zip,.rar,.png,.jpg,.jpeg">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+    <div id="modal-submit-assignment" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Submit Assignment</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <p id="submit-assignment-title" class="muted mb-2"></p>
+      <form id="form-submit-assignment">
+        <div class="form-group">
+          <label class="form-label">Dosya Yükle (PDF, Word, resim, ZIP, vb.)</label>
+          <input type="file" id="submit-assignment-file" class="form-input" accept=".pdf,.doc,.docx,.txt,.zip,.rar,.png,.jpg,.jpeg">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Not (isteğe bağlı)</label>
+          <textarea id="submit-assignment-note" class="form-textarea" rows="2" placeholder="Kısa açıklama..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">İptal</button>
+          <button type="submit" class="btn btn-primary">Submit</button>
+        </div>
+      </form>
+    </div>
+    <div id="modal-submissions" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Assignment Submissions</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <div id="submissions-list-wrap"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+    <div id="modal-enroll" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Add Students</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <div class="enroll-actions">
+        <button type="button" class="btn btn-secondary btn-small" id="enroll-select-all">Select All</button>
+        <button type="button" class="btn btn-secondary btn-small" id="enroll-select-none">Deselect All</button>
+      </div>
+      <div id="enroll-student-list" class="enroll-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-do-enroll">Add Selected</button>
+      </div>
+    </div>
+    <div id="modal-announcement" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">New Announcement</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <form id="form-announcement">
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input type="text" id="announcement-title" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Content</label>
+          <textarea id="announcement-content" class="form-textarea" rows="5" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="announcement-all-students">
+            <span>Tüm öğrencilere gönder (tüm dersler)</span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Share</button>
+        </div>
+      </form>
+    </div>
+    <div id="modal-notifications" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Bildirimler</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <div class="modal-actions" style="margin-bottom:1rem; justify-content: flex-start;">
+        <button type="button" class="btn btn-secondary btn-small" id="btn-mark-all-read">Tümünü Okundu İşaretle</button>
+      </div>
+      <div id="notifications-list" class="card-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Kapat</button>
+      </div>
+    </div>
+    <div id="modal-message" class="modal modal-wide" style="display:none">
+      <div class="modal-header">
+        <h2 class="modal-title">Yeni Mesaj</h2>
+        <button type="button" class="modal-close" data-dismiss="modal">×</button>
+      </div>
+      <form id="form-message">
+        <div class="form-group" id="message-all-students-wrapper" style="display:none">
+          <label class="checkbox-label">
+            <input type="checkbox" id="message-all-students">
+            <span>Tüm öğrencilere gönder</span>
+          </label>
+        </div>
+        <div class="form-group" id="message-receiver-wrapper">
+          <label class="form-label">Receiver</label>
+          <select id="message-receiver" class="form-select">
+            <option value="">Select...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Konu (isteğe bağlı)</label>
+          <input type="text" id="message-subject" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mesaj</label>
+          <textarea id="message-content" class="form-textarea" rows="5" required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

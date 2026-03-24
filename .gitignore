@@ -1,0 +1,8 @@
+# Yüklenen ödev dosyaları
+uploads/
+
+# Ortam
+.env
+venv/
+__pycache__/
+*.pyc
